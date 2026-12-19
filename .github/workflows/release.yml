@@ -1,0 +1,29 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package platform scripts
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp scripts/bootstrap-macos.command dist/claude-desktop-bootstrap-macos.command
+          cp scripts/bootstrap-windows.ps1 dist/claude-desktop-bootstrap-windows.ps1
+          cp scripts/bootstrap-linux.sh dist/claude-desktop-bootstrap-linux.sh
+          cp README.md LICENSE dist/
+          chmod +x dist/claude-desktop-bootstrap-linux.sh dist/claude-desktop-bootstrap-macos.command
+          (cd dist && zip -q -r ../claude-desktop-bootstrap-${GITHUB_REF_NAME}.zip .)
+          shasum -a 256 claude-desktop-bootstrap-${GITHUB_REF_NAME}.zip > claude-desktop-bootstrap-${GITHUB_REF_NAME}.zip.sha256
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            claude-desktop-bootstrap-${{ github.ref_name }}.zip
+            claude-desktop-bootstrap-${{ github.ref_name }}.zip.sha256
