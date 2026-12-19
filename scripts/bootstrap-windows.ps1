@@ -8,6 +8,18 @@ New-Item -ItemType Directory -Force $TempRoot | Out-Null
 try {
   function Fail([string]$Message) { throw "失败：$Message" }
   function Say([string]$Message) { Write-Host $Message }
+  function Get-Text([string]$Uri) {
+    for ($Attempt = 1; $Attempt -le 8; $Attempt++) {
+      try { return (Invoke-WebRequest -UseBasicParsing -Uri $Uri).Content.Trim() }
+      catch { if ($Attempt -eq 8) { throw }; Start-Sleep -Seconds ([Math]::Min($Attempt * 2, 10)) }
+    }
+  }
+  function Get-File([string]$Uri, [string]$Path) {
+    for ($Attempt = 1; $Attempt -le 8; $Attempt++) {
+      try { Invoke-WebRequest -UseBasicParsing -Uri $Uri -OutFile $Path; return }
+      catch { if ($Attempt -eq 8) { throw }; Start-Sleep -Seconds ([Math]::Min($Attempt * 2, 10)) }
+    }
+  }
   if (-not $IsWindows) { Fail '这个工具只支持 Windows。' }
   $Arch = if ([Environment]::Is64BitOperatingSystem) { if ($env:PROCESSOR_ARCHITECTURE -match 'ARM') { 'arm64' } else { 'x64' } } else { Fail '只支持 64 位 Windows。' }
   $Platform = "win32-$Arch"
@@ -22,8 +34,8 @@ try {
   $AppVersion = (Get-Item $App).VersionInfo.ProductVersion
   if (-not $AppVersion) { Fail '无法读取 Claude Desktop 版本。' }
   $VersionUrl = "$BaseUrl/releases/win32/$Arch/$AppVersion/claude_code_version"
-  try { $CodeVersion = (Invoke-WebRequest -UseBasicParsing -Uri $VersionUrl -Retry 4).Content.Trim() } catch { $CodeVersion = (Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/releases/darwin/universal/$AppVersion/claude_code_version" -Retry 4).Content.Trim() }
-  $Manifest = Invoke-RestMethod -Uri "$BaseUrl/claude-code-releases/$CodeVersion/manifest.json" -Retry 4
+  try { $CodeVersion = Get-Text $VersionUrl } catch { $CodeVersion = Get-Text "$BaseUrl/releases/darwin/universal/$AppVersion/claude_code_version" }
+  $Manifest = Invoke-RestMethod -Uri "$BaseUrl/claude-code-releases/$CodeVersion/manifest.json"
   $Entry = $Manifest.platforms.$Platform
   if (-not $Entry) { Fail "官方清单没有 $Platform 组件。" }
   $VersionDir = Join-Path $env:APPDATA "Claude\claude-code\$CodeVersion"
@@ -34,7 +46,7 @@ try {
     New-Item -ItemType Directory -Force $VersionDir | Out-Null
     $Archive = Join-Path $TempRoot 'claude.exe.zst'
     $Url = "$BaseUrl/claude-code-releases/$CodeVersion/$Platform/claude.exe.zst"
-    Invoke-WebRequest -UseBasicParsing -Uri $Url -OutFile $Archive -Retry 8
+    Get-File $Url $Archive
     $ActualSize = (Get-Item $Archive).Length
     if ($ActualSize -ne [int64]$Entry.size) { Fail '归档大小不匹配。' }
     if (-not (Get-Command zstd.exe -ErrorAction SilentlyContinue)) { Fail '没有找到 zstd.exe。请先安装 zstd，并把它加入 PATH。' }
