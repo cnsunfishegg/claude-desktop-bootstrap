@@ -16,7 +16,7 @@ jobs:
           cp scripts/bootstrap-macos.command dist/claude-desktop-bootstrap-macos.command
           cp scripts/bootstrap-windows.ps1 dist/claude-desktop-bootstrap-windows.ps1
           cp scripts/bootstrap-linux.sh dist/claude-desktop-bootstrap-linux.sh
-          cp README.md LICENSE dist/
+          cp README.md README.zh-CN.md LICENSE dist/
           chmod +x dist/claude-desktop-bootstrap-linux.sh dist/claude-desktop-bootstrap-macos.command
           (cd dist && zip -q -r ../claude-desktop-bootstrap-${GITHUB_REF_NAME}.zip .)
           shasum -a 256 claude-desktop-bootstrap-${GITHUB_REF_NAME}.zip > claude-desktop-bootstrap-${GITHUB_REF_NAME}.zip.sha256
