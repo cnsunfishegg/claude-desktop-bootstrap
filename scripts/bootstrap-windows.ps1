@@ -20,7 +20,7 @@ try {
       catch { if ($Attempt -eq 8) { throw }; Start-Sleep -Seconds ([Math]::Min($Attempt * 2, 10)) }
     }
   }
-  if (-not $IsWindows) { Fail '这个工具只支持 Windows。' }
+  if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) { Fail '这个工具只支持 Windows。' }
   $Arch = if ([Environment]::Is64BitOperatingSystem) { if ($env:PROCESSOR_ARCHITECTURE -match 'ARM') { 'arm64' } else { 'x64' } } else { Fail '只支持 64 位 Windows。' }
   $Platform = "win32-$Arch"
   $BaseUrl = 'https://downloads.claude.ai'
