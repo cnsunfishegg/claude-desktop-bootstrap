@@ -53,8 +53,10 @@ try {
     $Stage = "$Cache.installing"
     Remove-Item $Stage -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $Stage | Out-Null
-    & zstd.exe -d -c $Archive | Set-Content -Encoding Byte (Join-Path $Stage 'claude.exe')
-    $Hash = (Get-FileHash (Join-Path $Stage 'claude.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+    $Payload = Join-Path $Stage 'claude.exe'
+    & zstd.exe -d -f $Archive -o $Payload
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Payload)) { Fail 'zstd 解压失败。' }
+    $Hash = (Get-FileHash $Payload -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($Hash -ne $Entry.checksum) { Fail '组件 SHA-256 校验失败。' }
     Set-Content -NoNewline -Path (Join-Path $Stage '.verified') -Value $Entry.checksum
     Remove-Item $Cache -Recurse -Force -ErrorAction SilentlyContinue
